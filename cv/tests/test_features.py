@@ -39,10 +39,6 @@ def test_blink_counted_once():
     assert c.rate_per_min(1.0) == 1
 
 
-def test_single_low_frame_not_blink():
-    c = BlinkCounter()
-    _feed(c, [0.3, 0.15, 0.3])
-    assert c.rate_per_min(1.0) == 0
 
 
 def test_blink_window_expires():
@@ -51,11 +47,6 @@ def test_blink_window_expires():
     assert c.rate_per_min(61) == 0
 
 
-def test_head_motion():
-    h = HeadMotion()
-    for i in range(20):
-        h.update((float(i), 0.0), 10.0, i * 0.2)
-    assert h.motion(3.8) == pytest.approx(0.1)
 
 
 def test_head_motion_window_expires():
@@ -105,3 +96,48 @@ def test_process_frame_with_face():
     assert f.brow == pytest.approx(4 / 14)
     assert f.nose == (7.0, 4.0)
     assert f.interocular == pytest.approx(14.0)
+
+
+def test_head_motion_is_velocity():
+    # 1 px per 0.2 s, interocular 10 -> 0.1 per frame = 0.5 per detik
+    h = HeadMotion()
+    for i in range(20):
+        h.update((float(i), 0.0), 10.0, i * 0.2)
+    assert h.motion(3.8) == pytest.approx(0.5)
+
+
+def test_head_motion_gap_not_counted_as_jump():
+    h = HeadMotion()
+    h.update((0.0, 0.0), 10.0, 0.0)
+    h.update((0.0, 0.0), 10.0, 0.2)
+    h.update((50.0, 0.0), 10.0, 5.0)   # wajah muncul lagi setelah 4.8 s di tempat lain
+    h.update((50.0, 0.0), 10.0, 5.2)
+    assert h.motion(5.2) == pytest.approx(0.0)
+
+
+def test_head_motion_reset_drops_prev():
+    h = HeadMotion()
+    h.update((0.0, 0.0), 10.0, 0.0)
+    h.reset()
+    h.update((50.0, 0.0), 10.0, 0.2)
+    h.update((50.0, 0.0), 10.0, 0.4)
+    assert h.motion(0.4) == pytest.approx(0.0)
+
+
+def test_single_low_frame_is_blink_at_5fps():
+    c = BlinkCounter()
+    _feed(c, [0.3, 0.15, 0.3])
+    assert c.rate_per_min(1.0) == 1
+
+
+def test_rolling_median_smooths_jitter():
+    from stress_cv.features import RollingMedian
+    m = RollingMedian(5)
+    for v in [0.30, 0.30, 0.10, 0.30, 0.30]:
+        out = m.update(v)
+    assert out == pytest.approx(0.30)
+
+
+def test_process_frame_degenerate_landmarks_returns_none():
+    pts = np.zeros((478, 2))  # semua titik sama -> pembagi nol
+    assert process_frame(_jpeg(np.zeros((240, 320, 3), np.uint8)), lambda rgb: pts) is None

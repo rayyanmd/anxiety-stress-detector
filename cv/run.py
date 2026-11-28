@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from stress_cv.client import EspClient
-from stress_cv.features import BlinkCounter, HeadMotion, process_frame
+from stress_cv.features import BlinkCounter, HeadMotion, RollingMedian, process_frame
 from stress_cv.landmarker import MediaPipeDetector
 from stress_cv.scoring import Calibrator, cv_stress_score
 
@@ -27,7 +27,7 @@ def main() -> None:
 
     esp = EspClient(args.esp)
     detect = MediaPipeDetector()
-    blinks, head, calib = BlinkCounter(), HeadMotion(), Calibrator(60.0)
+    blinks, head, calib, brow_med = BlinkCounter(), HeadMotion(), Calibrator(60.0), RollingMedian(5)
     baseline = None
 
     log_dir = Path(__file__).resolve().parent / "logs"
@@ -48,27 +48,26 @@ def main() -> None:
             t0 = time.monotonic()
             score = None
             jpeg = esp.fetch_frame()
-            if jpeg is None:
-                msg = "kamera off / ESP tidak terjangkau (normal saat kuesioner)"
+            f = process_frame(jpeg, detect) if jpeg is not None else None
+            if f is None:
+                head.reset()
+                msg = ("kamera off / ESP tidak terjangkau (normal saat kuesioner)" if jpeg is None
+                       else "wajah tidak terdeteksi")
             else:
-                f = process_frame(jpeg, detect)
-                if f is None:
-                    msg = "wajah tidak terdeteksi"
+                blinks.update(f.ear, t0)
+                head.update(f.nose, f.interocular, t0)
+                brow = brow_med.update(f.brow)
+                rate, motion = blinks.rate_per_min(t0), head.motion(t0)
+                if baseline is None:
+                    calib.add(rate, brow, motion, t0)
+                    if calib.ready(t0):
+                        baseline = calib.baseline()
+                        print(f"Baseline siap: {baseline}")
+                    msg = f"Kalibrasi... duduk santai ({calib.remaining(t0):.0f}s)"
                 else:
-                    blinks.update(f.ear, t0)
-                    head.update(f.nose, f.interocular, t0)
-                    rate, motion = blinks.rate_per_min(t0), head.motion(t0)
-                    if baseline is None:
-                        calib.add(rate, f.brow, motion, t0)
-                        if calib.ready(t0):
-                            baseline = calib.baseline()
-                            print(f"Baseline siap: {baseline}")
-                        remaining = 60 - (t0 - calib._start)
-                        msg = f"Kalibrasi... duduk santai ({max(0, remaining):.0f}s)"
-                    else:
-                        score = cv_stress_score(rate, f.brow, motion, baseline)
-                        esp.post_score(score)
-                        msg = f"skor {score:.2f} | kedip {rate:.0f}/mnt alis {f.brow:.3f} gerak {motion:.3f}"
+                    score = cv_stress_score(rate, brow, motion, baseline)
+                    esp.post_score(score)
+                    msg = f"skor {score:.2f} | kedip {rate:.0f}/mnt alis {brow:.3f} gerak {motion:.3f}"
             if msg != last_msg or score is not None:
                 print(msg)
                 last_msg = msg
