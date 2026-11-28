@@ -75,8 +75,8 @@ void enterAlert(uint32_t now) {
   uiShowAlert();
   buzzerAlert();
   now = millis();
-  debYellow.reset();
-  debBlue.reset();
+  debYellow.reset(digitalRead(PIN_BTN_YELLOW) == LOW);
+  debBlue.reset(digitalRead(PIN_BTN_BLUE) == LOW);
   quiz.start(now);
   uiShowQuestion(quiz.index(), quiz.total(), quiz.currentQuestion());
   setState(AppState::Questions, now);

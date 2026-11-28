@@ -47,7 +47,7 @@ void test_two_presses() {
 void test_reset_clears_held() {
   Debouncer d(30);
   TEST_ASSERT_EQUAL(1, countPresses(d, true, 0, 100, 5));
-  d.reset();
+  d.reset(true);
   TEST_ASSERT_EQUAL(0, countPresses(d, true, 105, 1000, 5));
   countPresses(d, false, 1005, 1100, 5);
   TEST_ASSERT_EQUAL(1, countPresses(d, true, 1105, 1200, 5));
@@ -56,8 +56,32 @@ void test_reset_clears_held() {
 void test_reset_while_held_from_start() {
   // Tombol sudah ditahan sebelum reset (mis. dari fase sebelumnya) -> tidak terbaca.
   Debouncer d(30);
-  d.reset();
+  d.reset(true);  // pin terbaca tertekan saat reset
   TEST_ASSERT_EQUAL(0, countPresses(d, true, 0, 500, 5));
+}
+
+void test_glitch_while_held_single_press() {
+  Debouncer d(30);
+  int n = countPresses(d, true, 0, 300, 5);
+  n += countPresses(d, false, 305, 305, 5);   // glitch 5 ms saat ditahan
+  n += countPresses(d, true, 310, 1000, 5);
+  TEST_ASSERT_EQUAL(1, n);
+}
+
+void test_reset_while_released_first_press_counts() {
+  Debouncer d(30);
+  countPresses(d, true, 0, 100, 5);
+  countPresses(d, false, 105, 300, 5);
+  d.reset(false);
+  TEST_ASSERT_EQUAL(1, countPresses(d, true, 305, 400, 5));
+}
+
+void test_reset_false_on_stale_held_state() {
+  // Debouncer terakhir melihat tombol tertekan, lalu lama tidak dipanggil; saat reset pin lepas.
+  Debouncer d(30);
+  countPresses(d, true, 0, 100, 5);
+  d.reset(false);
+  TEST_ASSERT_EQUAL(1, countPresses(d, true, 5000, 5100, 5));
 }
 
 int main(int, char**) {
@@ -68,5 +92,8 @@ int main(int, char**) {
   RUN_TEST(test_two_presses);
   RUN_TEST(test_reset_clears_held);
   RUN_TEST(test_reset_while_held_from_start);
+  RUN_TEST(test_glitch_while_held_single_press);
+  RUN_TEST(test_reset_while_released_first_press_counts);
+  RUN_TEST(test_reset_false_on_stale_held_state);
   return UNITY_END();
 }
