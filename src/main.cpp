@@ -1,34 +1,25 @@
-// Mode uji Task 5: sensor + OLED + buzzer.
+// Mode uji Task 6: kamera + server, siklus stop/start otomatis.
 #include <Arduino.h>
-#include "buzzer.h"
-#include "debouncer.h"
+#include "camera_server.h"
+#include "esp_camera.h"
 #include "pins.h"
-#include "sensors.h"
-#include "ui.h"
-
-Debouncer blue(30);
-uint32_t lastPrint = 0;
 
 void setup() {
   Serial.begin(115200);
-  pinMode(PIN_BTN_BLUE, INPUT_PULLUP);
-  buzzerBegin();
-  sensorsBegin();
-  Serial.printf("OLED %s\n", uiBegin() ? "OK" : "TIDAK DITEMUKAN");
+  delay(300);
+  Serial.printf("heap=%u\n", ESP.getFreeHeap());
+  for (int i = 0; i < 5; i++) {
+    bool ok = cameraStart();
+    camera_fb_t* fb = ok ? esp_camera_fb_get() : nullptr;
+    Serial.printf("siklus %d: start=%d frame=%u B %ux%u\n", i, ok, fb ? fb->len : 0,
+                  fb ? fb->width : 0, fb ? fb->height : 0);
+    if (fb) esp_camera_fb_return(fb);
+    cameraStop();
+    Serial.printf("  stop: IO0=%d heap=%u\n", digitalRead(PIN_BTN_YELLOW), ESP.getFreeHeap());
+  }
+  cameraStart();
+  wifiBegin(15000);
+  serverBegin();
 }
 
-void loop() {
-  uint32_t now = millis();
-  if (blue.update(digitalRead(PIN_BTN_BLUE) == LOW, now)) {
-    Serial.println("BIRU ditekan");
-    buzzerAlert();
-  }
-  if (now - lastPrint >= 2000) {
-    lastPrint = now;
-    SensorSnapshot s;
-    readEnvironment(s, now);
-    Serial.printf("T=%.1f H=%.0f dark=%d ldrRaw=%d\n", s.tempC, s.humidity, s.isDark,
-                  digitalRead(PIN_LDR));
-    uiShowMonitoring(s, -1.0f, "Mode uji sensor");
-  }
-}
+void loop() { serverHandle(); }
