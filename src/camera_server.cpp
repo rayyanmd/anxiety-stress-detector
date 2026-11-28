@@ -65,9 +65,7 @@ void handleCv() {
     server.send(400, "text/plain", "bad score");
     return;
   }
-  cvScore = v < 0 ? 0 : (v > 1 ? 1 : v);
-  uint32_t now = millis();
-  cvAt = now ? now : 1;
+  cvInject(v);
   server.send(200, "text/plain", "ok");
 }
 
@@ -120,3 +118,9 @@ void serverHandle() { server.handleClient(); }
 float cvLatestScore() { return cvScore; }
 uint32_t cvLastUpdateMs() { return cvAt; }
 void serverSetStatusJson(const String& json) { statusJson = json; }
+
+void cvInject(float score) {
+  cvScore = score < 0 ? 0 : (score > 1 ? 1 : score);
+  uint32_t now = millis();
+  cvAt = now ? now : 1;
+}
