@@ -96,6 +96,22 @@ bool wifiBegin(uint32_t timeoutMs) {
   bool ok = WiFi.status() == WL_CONNECTED;
   Serial.printf("WiFi %s %s RSSI %d dBm\n", ok ? "OK" : "GAGAL",
                 ok ? WiFi.localIP().toString().c_str() : "", ok ? WiFi.RSSI() : 0);
+  if (!ok) {
+    // Diagnosis: apakah SSID terlihat? (ESP32 hanya 2.4 GHz.) Status 4 = password salah,
+    // 1 = SSID tidak ditemukan.
+    Serial.printf("WiFi status=%d, scan:\n", (int)WiFi.status());
+    int n = WiFi.scanNetworks();
+    bool seen = false;
+    for (int i = 0; i < n; i++) {
+      bool match = WiFi.SSID(i) == WIFI_SSID;
+      seen |= match;
+      Serial.printf("  %s%s ch%d %d dBm\n", match ? "* " : "  ", WiFi.SSID(i).c_str(),
+                    WiFi.channel(i), WiFi.RSSI(i));
+    }
+    Serial.printf("SSID '%s' %s\n", WIFI_SSID, seen ? "TERLIHAT" : "TIDAK TERLIHAT (5 GHz/jauh?)");
+    WiFi.scanDelete();
+    WiFi.begin(WIFI_SSID, WIFI_PASS);  // terus coba di latar
+  }
   return ok;
 }
 
