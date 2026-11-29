@@ -1,6 +1,7 @@
-"""Loop CV: ambil foto dari ESP32-CAM, hitung skor stres, kirim balik ke ESP32.
+"""Loop CV: baca stream ESP32-CAM, hitung skor stres, kirim balik ke ESP32.
 
-Pemakaian: .venv/bin/python run.py --esp http://192.168.1.50 [--fps 5] [--show]
+Pemakaian: .venv/bin/python run.py --esp http://192.168.1.50 [--fps 10] [--show] [--capture]
+Default memakai stream MJPEG (port 81); --capture memakai /capture per foto (lambat).
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from stress_cv.client import EspClient
 from stress_cv.features import BlinkCounter, HeadMotion, RollingMedian, process_frame
 from stress_cv.landmarker import MediaPipeDetector
 from stress_cv.scoring import Calibrator, cv_stress_score
+from stress_cv.stream import MjpegStream
 
 LOG_FIELDS = ["waktu", "state", "fused", "cv", "temp", "hum", "dark", "lastYes"]
 
@@ -21,11 +23,14 @@ LOG_FIELDS = ["waktu", "state", "fused", "cv", "temp", "hum", "dark", "lastYes"]
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--esp", required=True, help="URL ESP32, mis. http://192.168.1.50")
-    ap.add_argument("--fps", type=float, default=5.0)
+    ap.add_argument("--fps", type=float, default=10.0, help="batas atas frame diproses per detik")
     ap.add_argument("--show", action="store_true", help="tampilkan jendela preview")
+    ap.add_argument("--capture", action="store_true", help="pakai /capture per foto, bukan stream")
     args = ap.parse_args()
 
     esp = EspClient(args.esp)
+    stream = None if args.capture else MjpegStream(args.esp)
+    next_frame = esp.fetch_frame if stream is None else (lambda: stream.take(timeout=2.0))
     detect = MediaPipeDetector()
     blinks, head, calib, brow_med = BlinkCounter(), HeadMotion(), Calibrator(60.0), RollingMedian(5)
     baseline = None
@@ -42,12 +47,12 @@ def main() -> None:
     period = 1.0 / args.fps
     last_log = 0.0
     last_msg = ""
-    print(f"Terhubung ke {args.esp}. Log: {log_path}")
+    print(f"Terhubung ke {stream.url if stream else args.esp + '/capture'}. Log: {log_path}")
     try:
         while True:
             t0 = time.monotonic()
             score = None
-            jpeg = esp.fetch_frame()
+            jpeg = next_frame()
             f = process_frame(jpeg, detect) if jpeg is not None else None
             if f is None:
                 head.reset()
@@ -88,6 +93,8 @@ def main() -> None:
         pass
     finally:
         log_file.close()
+        if stream:
+            stream.close()
 
 
 def _show(jpeg: bytes, text: str) -> None:

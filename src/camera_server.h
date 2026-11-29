@@ -2,7 +2,6 @@
 #include <Arduino.h>
 
 bool cameraStart();   // false bila esp_camera_init gagal
-void cameraStop();    // deinit kamera
 bool cameraRunning();
 
 bool wifiBegin(uint32_t timeoutMs);  // true bila tersambung

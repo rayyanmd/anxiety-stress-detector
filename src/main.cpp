@@ -9,6 +9,7 @@
 #include "pins.h"
 #include "questionnaire.h"
 #include "sensors.h"
+#include "stream_server.h"
 #include "ui.h"
 
 enum class AppState { Monitoring, Questions, Result, Recovering };
@@ -117,6 +118,7 @@ void setup() {
   uiShowMessage("Menyambung WiFi...", "");
   wifiBegin(15000);
   serverBegin();
+  streamBegin();
   if (cameraRunning()) {
     setState(AppState::Monitoring, millis());
   } else {

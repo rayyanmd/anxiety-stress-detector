@@ -1,4 +1,5 @@
 #include "camera_server.h"
+#include <atomic>
 #include <WebServer.h>
 #include <WiFi.h>
 #include "esp_camera.h"
@@ -7,7 +8,7 @@
 
 namespace {
 WebServer server(80);
-bool running = false;
+std::atomic<bool> running{false};  // dibaca juga oleh task stream
 float cvScore = 0.0f;
 uint32_t cvAt = 0;
 String statusJson = "{}";
@@ -82,11 +83,6 @@ bool cameraStart() {
   }
   running = true;
   return true;
-}
-
-void cameraStop() {
-  if (running) esp_camera_deinit();
-  running = false;
 }
 
 bool cameraRunning() { return running; }
