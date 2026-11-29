@@ -13,10 +13,10 @@ buzzer berbunyi dan OLED menampilkan kuesioner: **Kuning = Ya**, **Biru = Tidak*
 | IO16 | Tombol Biru (ke GND) = Tidak |
 | IO13 | OLED SDA |
 | IO14 | OLED SCL |
-| IO4 | LDR, pin DO (LED flash tidak dipakai) |
+| U0R (IO3) | LDR, pin DO |
 | IO15 | DHT11 data |
 | IO2 | Buzzer aktif (+) |
-| IO0 | **Kosongkan** |
+| IO0, IO4 | **Kosongkan** (IO4 menyalakan LED flash) |
 
 Semua VCC komponen ke **3.3V/VCC**, semua GND ke **GND** (GND harus satu jalur).
 
@@ -27,11 +27,10 @@ Semua VCC komponen ke **3.3V/VCC**, semua GND ke **GND** (GND harus satu jalur).
 2. **IO16 juga CS PSRAM.** PSRAM dimatikan, kamera memakai QVGA 320x240.
 3. **IO12 menentukan tegangan flash saat boot** dan harus LOW saat menyala. Tombol Kuning
    cukup ke GND (tanpa resistor pull-up ke 3V3); pull-up internal dinyalakan firmware.
-4. **IO4 juga basis transistor LED flash.** LED flash bisa ikut menyala redup saat DO LDR
-   HIGH, dan beban transistor itu bisa menarik tegangan IO4 turun sehingga selalu
-   terbaca LOW. Cek `"dark"` di `/status` berubah saat LDR ditutup. Atur ambang di
-   potensiometer modul LDR; bila terang/gelap terbalik, ubah `LDR_DARK_LEVEL` di
-   `include/pins.h`.
+4. **U0R (IO3) adalah RX serial.** Lepas board dari breadboard saat upload di MB.
+   IO4 tidak bisa dipakai untuk LDR: transistor LED flash menarik tegangannya turun
+   (selalu terbaca LOW) dan LED ikut menyala. Atur ambang di potensiometer modul LDR;
+   bila terang/gelap terbalik, ubah `LDR_DARK_LEVEL` di `include/pins.h`.
 5. DHT11 mengukur suhu **ruangan**, bukan suhu tubuh.
 
 ## Firmware

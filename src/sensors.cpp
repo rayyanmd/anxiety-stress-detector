@@ -1,6 +1,7 @@
 #include "sensors.h"
 #include <Arduino.h>
 #include <DHT.h>
+#include "driver/gpio.h"
 #include "pins.h"
 
 namespace {
@@ -13,7 +14,9 @@ float cachedH = NAN;
 }  // namespace
 
 void sensorsBegin() {
-  pinMode(PIN_LDR, INPUT);
+  // IO3 adalah RX Serial: jangan pinMode (itu melepas UART). Pad RX sudah input,
+  // jadi cukup dibaca langsung lewat gpio_get_level.
+  if (PIN_LDR != 3) pinMode(PIN_LDR, INPUT);
   dht.begin();
 }
 
@@ -26,5 +29,5 @@ void readEnvironment(SensorSnapshot& s, uint32_t nowMs) {
   }
   s.tempC = cachedT;
   s.humidity = cachedH;
-  s.isDark = digitalRead(PIN_LDR) == LDR_DARK_LEVEL;
+  s.isDark = gpio_get_level(static_cast<gpio_num_t>(PIN_LDR)) == LDR_DARK_LEVEL;
 }
