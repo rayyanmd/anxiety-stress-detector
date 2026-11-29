@@ -52,3 +52,6 @@ uv venv --python 3.12 .venv && uv pip install -r requirements.txt
 ```
 
 60 detik pertama adalah kalibrasi: duduk santai menghadap kamera.
+
+Live cam: buka `http://<IP-ESP32>:81/stream` di browser (stream MJPEG). `run.py` juga
+membaca stream ini; `--capture` kembali ke `/capture` per foto (lambat).
