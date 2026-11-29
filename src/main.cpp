@@ -48,6 +48,7 @@ void publishStatus() {
   String j = "{\"state\":\"" + String(stateName()) + "\"";
   j += ",\"fused\":" + String(fused, 2);
   j += ",\"cv\":" + String(snap.cvScore, 2);
+  j += ",\"rssi\":" + String(wifiRssi());
   j += ",\"cvFresh\":" + String(snap.cvFresh ? "true" : "false");
   j += ",\"temp\":" + jsonNum(snap.tempC, 1);
   j += ",\"hum\":" + jsonNum(snap.humidity, 0);

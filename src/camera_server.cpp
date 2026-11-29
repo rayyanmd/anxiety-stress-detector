@@ -94,9 +94,12 @@ bool wifiBegin(uint32_t timeoutMs) {
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < timeoutMs) delay(200);
   bool ok = WiFi.status() == WL_CONNECTED;
-  Serial.printf("WiFi %s %s\n", ok ? "OK" : "GAGAL", ok ? WiFi.localIP().toString().c_str() : "");
+  Serial.printf("WiFi %s %s RSSI %d dBm\n", ok ? "OK" : "GAGAL",
+                ok ? WiFi.localIP().toString().c_str() : "", ok ? WiFi.RSSI() : 0);
   return ok;
 }
+
+int wifiRssi() { return WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0; }
 
 String wifiIpText() {
   return WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String("WiFi: tidak terhubung");

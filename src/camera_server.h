@@ -6,6 +6,7 @@ bool cameraRunning();
 
 bool wifiBegin(uint32_t timeoutMs);  // true bila tersambung
 String wifiIpText();
+int wifiRssi();  // dBm; 0 bila tidak tersambung
 void serverBegin();
 void serverHandle();
 
