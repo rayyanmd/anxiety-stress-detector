@@ -1,10 +1,11 @@
 // Tes daya + diagnosis OLED ESP32-CAM, bisa dibaca TANPA serial.
 //
-// Saat boot: LED flash putih (IO4) berkedip cepat 3x.
+// Saat boot: LED merah kecil (IO33) berkedip cepat 3x.
 //   Bila 3 kedipan ini MUNCUL BERULANG, board terus reset -> daya tidak kuat.
 // Selama hidup: LED merah kecil di board (IO33) berkedip tiap 0,5 s.
 //
-// Hasil cek OLED diulang tiap 10 s lewat BUZZER (IO2) dan LED flash, jumlah bunyi:
+// Hasil cek OLED diulang tiap 10 s lewat BUZZER (IO2), jumlah bunyi:
+// (IO4/LED flash tidak disentuh: IO4 dipakai input LDR.)
 //   1 bunyi panjang  -> OLED ditemukan, kabel benar. Layar menulis "DAYA OK".
 //   2 bunyi          -> OLED hanya jalan bila SDA/SCL DITUKAR: kabelnya terbalik.
 //                       Layar tetap dinyalakan dan menulis "SDA/SCL TERTUKAR".
@@ -18,7 +19,6 @@
 
 namespace {
 constexpr uint8_t PIN_LED_RED = 33;   // LED merah onboard, aktif LOW
-constexpr uint8_t PIN_LED_FLASH = 4;  // LED flash putih, aktif HIGH
 
 enum class OledResult { Ok, Swapped, NotFound };
 
@@ -55,10 +55,8 @@ void detectOled() {
 
 void beep(uint32_t onMs, uint32_t offMs) {
   digitalWrite(PIN_BUZZER, HIGH);
-  digitalWrite(PIN_LED_FLASH, HIGH);
   delay(onMs);
   digitalWrite(PIN_BUZZER, LOW);
-  digitalWrite(PIN_LED_FLASH, LOW);
   delay(offMs);
 }
 
@@ -91,15 +89,14 @@ void showOled(uint32_t uptimeS) {
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_LED_RED, OUTPUT);
-  pinMode(PIN_LED_FLASH, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
   digitalWrite(PIN_BUZZER, LOW);
 
-  // Tanda boot: 3 kedipan cepat LED flash (tanpa bunyi).
+  // Tanda boot: 3 kedipan cepat LED merah (tanpa bunyi).
   for (int i = 0; i < 3; i++) {
-    digitalWrite(PIN_LED_FLASH, HIGH);
+    digitalWrite(PIN_LED_RED, LOW);
     delay(60);
-    digitalWrite(PIN_LED_FLASH, LOW);
+    digitalWrite(PIN_LED_RED, HIGH);
     delay(140);
   }
   Serial.printf("POWERTEST boot, reset reason=%d\n", (int)esp_reset_reason());
