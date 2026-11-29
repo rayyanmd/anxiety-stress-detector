@@ -87,7 +87,6 @@ bool cameraStart() {
 void cameraStop() {
   if (running) esp_camera_deinit();
   running = false;
-  pinMode(PIN_BTN_YELLOW, INPUT_PULLUP);
 }
 
 bool cameraRunning() { return running; }

@@ -9,25 +9,27 @@ buzzer berbunyi dan OLED menampilkan kuesioner: **Kuning = Ya**, **Biru = Tidak*
 
 | Pin | Komponen |
 |---|---|
-| IO0 | Tombol Kuning (ke GND) = Ya |
+| IO12 | Tombol Kuning (ke GND) = Ya |
 | IO16 | Tombol Biru (ke GND) = Tidak |
-| IO12 | OLED SCL |
 | IO13 | OLED SDA |
-| IO14 | LDR (dibaca digital) |
+| IO14 | OLED SCL |
+| U0R (IO3) | LDR, pin DO |
 | IO15 | DHT11 data |
-| IO2 | Buzzer aktif |
+| IO2 | Buzzer aktif (+) |
+| IO0, IO4 | **Kosongkan** |
+
+Semua VCC komponen ke **3.3V/VCC**, semua GND ke **GND** (GND harus satu jalur).
 
 ## Catatan hardware penting
 
-1. **IO0 juga XCLK kamera.** Tombol Kuning hanya dibaca saat kuesioner; kamera dimatikan
-   selama itu. Menahan tombol Kuning saat reset = mode download (normal).
+1. **IO0 adalah XCLK kamera.** Apa pun yang disambung ke IO0 (kabel, tombol, OLED)
+   membuat kamera gagal init (`/capture` → `camera off`). Biarkan kosong.
 2. **IO16 juga CS PSRAM.** PSRAM dimatikan, kamera memakai QVGA 320x240.
-3. **IO12 menentukan tegangan flash saat boot.** Pull-up di modul OLED bisa membuat
-   boot loop (`flash read err`). Solusi permanen (tidak bisa dibatalkan), jalankan sendiri:
-   `espefuse.py --port /dev/cu.usbserial-XXX set_flash_voltage 3.3V`.
-4. **IO14 adalah ADC2**, tidak bisa `analogRead` saat WiFi aktif. Pakai pin DO modul LDR
-   (atur ambang di potensiometer). Bila terang/gelap terbalik, ubah `LDR_DARK_LEVEL`
-   di `include/pins.h`.
+3. **IO12 menentukan tegangan flash saat boot** dan harus LOW saat menyala. Tombol Kuning
+   cukup ke GND (tanpa resistor pull-up ke 3V3); pull-up internal dinyalakan firmware.
+4. **U0R (IO3) adalah RX serial.** Lepas board dari breadboard saat upload di MB.
+   Firmware membaca LDR secara digital: atur ambang di potensiometer modul LDR. Bila
+   terang/gelap terbalik, ubah `LDR_DARK_LEVEL` di `include/pins.h`.
 5. DHT11 mengukur suhu **ruangan**, bukan suhu tubuh.
 
 ## Firmware
@@ -38,7 +40,7 @@ pio run -e esp32cam -t upload && pio device monitor
 pio test -e native                               # tes logika di laptop
 ```
 
-Bila adaptor tidak punya auto-reset: sambungkan IO0 ke GND (tahan Kuning), tekan RESET, upload.
+Bila adaptor tidak punya auto-reset: sambungkan IO0 ke GND sementara, tekan RESET, upload, lalu lepas lagi.
 
 ## Computer vision (laptop)
 

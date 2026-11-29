@@ -57,7 +57,8 @@ void publishStatus() {
   serverSetStatusJson(j);
 }
 
-// Kembali memantau: kamera harus hidup lagi; bila gagal, coba ulang tiap 2 s.
+// Kembali memantau. Kamera tetap hidup selama kuesioner; bila belum jalan
+// (init gagal), coba ulang tiap 2 s.
 void resumeMonitoring(uint32_t now) {
   detector.markHandled(now);
   if (cameraStart()) {
@@ -71,7 +72,6 @@ void resumeMonitoring(uint32_t now) {
 
 void enterAlert(uint32_t now) {
   Serial.printf("[%lu] ALERT fused=%.2f\n", (unsigned long)now, fused);
-  cameraStop();  // IO0 kini tombol Kuning
   uiShowAlert();
   buzzerAlert();
   now = millis();
@@ -105,15 +105,24 @@ void updateSnapshot(uint32_t now) {
 void setup() {
   Serial.begin(115200);
   Serial.setTimeout(20);
+  pinMode(PIN_BTN_YELLOW, INPUT_PULLUP);
   pinMode(PIN_BTN_BLUE, INPUT_PULLUP);
   buzzerBegin();
   sensorsBegin();
   Serial.printf("OLED %s\n", uiBegin() ? "OK" : "TIDAK DITEMUKAN");
-  if (!cameraStart()) uiShowMessage("Kamera error", "Cek kabel kamera");
+  if (!cameraStart()) {
+    uiShowMessage("Kamera error", "Cek kabel kamera");
+    delay(2000);
+  }
   uiShowMessage("Menyambung WiFi...", "");
   wifiBegin(15000);
   serverBegin();
-  setState(AppState::Monitoring, millis());
+  if (cameraRunning()) {
+    setState(AppState::Monitoring, millis());
+  } else {
+    lastCamTry = millis();
+    setState(AppState::Recovering, millis());
+  }
 }
 
 void loop() {

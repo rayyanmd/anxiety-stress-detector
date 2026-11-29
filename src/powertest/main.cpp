@@ -9,7 +9,7 @@
 //   2 bunyi          -> OLED hanya jalan bila SDA/SCL DITUKAR: kabelnya terbalik.
 //                       Layar tetap dinyalakan dan menulis "SDA/SCL TERTUKAR".
 //   4 bunyi cepat    -> Tidak ada perangkat I2C sama sekali: cek VCC OLED (ukur!),
-//                       GND bersama, dan kabel SDA->IO13, SCL->IO12.
+//                       GND bersama, dan kabel SDA->IO13, SCL->IO14.
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <WiFi.h>
